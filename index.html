@@ -1,0 +1,446 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Compartilhe sua tela com som por um link, direto do navegador.">
+<title>HighFi Share</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%237c5cff'/%3E%3Cpath d='M9 20v-8m5 12V8m5 14V10m5 9v-6' stroke='white' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+  :root{--bg:#0b0c11;--card:#14161f;--line:#262a38;--text:#eef0f6;--dim:#9aa1b5;--acc:#7c5cff;--acc2:#2dd4bf;--bad:#fb7185;--warn:#fbbf24;color-scheme:dark}
+  *{box-sizing:border-box}
+  [hidden]{display:none!important}
+  body{margin:0;min-height:100vh;font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--text);
+    background:radial-gradient(900px 500px at 15% -10%,#2a1f63 0,transparent 60%),radial-gradient(700px 400px at 100% 0,#0f3b44 0,transparent 55%),var(--bg);background-attachment:fixed}
+  .wrap{max-width:1180px;margin:0 auto;padding:20px 16px 48px}
+  header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:-.01em}
+  .logo{display:flex;align-items:center;justify-content:center;gap:3px;width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--acc),var(--acc2))}
+  .logo i{width:3px;border-radius:2px;background:#fff;height:10px}.logo i:nth-child(2){height:20px}.logo i:nth-child(3){height:14px}
+  #pill{display:flex;align-items:center;gap:8px;padding:6px 14px;border:1px solid var(--line);border-radius:99px;background:var(--card);font-size:.9rem}
+  #pill::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--dim)}
+  #pill[data-tone=live]::before{background:var(--acc2);box-shadow:0 0 0 4px #2dd4bf33}
+  #pill[data-tone=wait]::before{background:var(--warn)}
+  #pill[data-tone=bad]::before{background:var(--bad)}
+  #status{margin:0}
+  button,select,input{font:inherit;color:inherit;border-radius:10px;border:1px solid var(--line);background:#1c1f2b;padding:10px 16px}
+  button{cursor:pointer;font-weight:600}
+  button:hover{filter:brightness(1.18)}
+  button:disabled{opacity:.5;cursor:default}
+  :focus-visible{outline:2px solid var(--acc2);outline-offset:2px}
+  .primary{background:var(--acc);border-color:var(--acc);color:#fff}
+  .danger{color:var(--bad);border-color:#5b2432}
+  #intro{text-align:center;padding:9vh 0 0;display:none}
+  h1{font-size:clamp(2rem,6vw,3.6rem);line-height:1.08;letter-spacing:-.035em;margin:0 0 16px}
+  h1 span{background:linear-gradient(90deg,#a78bfa,var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .lead{color:var(--dim);font-size:1.15rem;max-width:34em;margin:0 auto 28px}
+  #start{font-size:1.15rem;padding:16px 30px;box-shadow:0 10px 40px #7c5cff55}
+  .steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-top:56px;padding:0;list-style:none;text-align:left}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+  .steps b{display:block}.steps p{margin:4px 0 0;color:var(--dim);font-size:.95rem}
+  #room{display:none;gap:16px;margin-top:20px;align-items:start}
+  #stage{position:relative;background:#000;border:1px solid var(--line);border-radius:16px;overflow:hidden;aspect-ratio:16/9;max-height:80vh;width:100%}
+  video{width:100%;height:100%;object-fit:contain;display:block}
+  #overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;padding:16px;background:#0b0c11f2}
+  #ovTitle{font-size:1.4rem;font-weight:700;margin:0}#ovText{margin:0;color:var(--dim)}
+  #spinner{width:36px;height:36px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--acc);animation:spin .9s linear infinite;margin-bottom:8px}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  aside{display:flex;flex-direction:column;gap:12px}
+  aside h2{font-size:.95rem;margin:0 0 10px}
+  .row{display:flex;gap:8px;flex-wrap:wrap}
+  input,select{width:100%;min-width:0}
+  .small{color:var(--dim);font-size:.88rem;margin:8px 0 0}
+  .slot{flex:1;text-align:center;border:1px dashed var(--line);border-radius:10px;padding:8px;color:var(--dim);font-size:.9rem}
+  .slot.on{border-style:solid;border-color:var(--acc2);color:var(--text)}
+  .warn{color:var(--warn);margin:0 0 10px}
+  #meter{height:8px;border-radius:99px;background:#222636;overflow:hidden;margin:0 0 10px}
+  #level{height:100%;width:0;background:linear-gradient(90deg,var(--acc2),var(--acc))}
+  #soundBox{margin-top:10px}
+  #soundMsg{color:var(--dim);font-size:.88rem;margin:8px 0 0;overflow-wrap:anywhere}
+  #viewerBar{display:none;justify-content:center;margin-top:14px}
+  body[data-view=intro] #intro{display:block}
+  body[data-view=live] #room{display:grid;grid-template-columns:minmax(0,1fr) 340px}
+  body[data-view=watch] #room{display:block}
+  body[data-view=watch] aside{display:none}
+  body[data-view=watch] #viewerBar{display:flex}
+  @media (max-width:860px){body[data-view=live] #room{grid-template-columns:minmax(0,1fr)}}
+  @media (prefers-reduced-motion:reduce){#spinner{animation-duration:3s}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand"><span class="logo" aria-hidden="true"><i></i><i></i><i></i></span>HighFi Share</div>
+    <div id="pill"><p id="status" role="status"></p></div>
+  </header>
+  <main>
+    <section id="intro">
+      <h1>Sua tela, <span>com som</span>,<br>em um link.</h1>
+      <p class="lead">Escolha o que mostrar, mande o link e até 2 pessoas assistem ao vivo no navegador. Sem cadastro e sem instalar nada.</p>
+      <button id="start" class="primary">Compartilhar minha tela</button>
+      <ol class="steps">
+        <li class="card"><b>1. Escolha a tela</b><p>Tela inteira, janela ou aba, na janela do próprio navegador.</p></li>
+        <li class="card"><b>2. Confira o som</b><p>O medidor mostra se o áudio está saindo antes de alguém reclamar.</p></li>
+        <li class="card"><b>3. Mande o link</b><p>Só assiste quem tiver o link, enquanto você estiver ao vivo.</p></li>
+      </ol>
+    </section>
+
+    <div id="room">
+      <div>
+        <div id="stage">
+          <video id="video" autoplay playsinline muted></video>
+          <div id="overlay" hidden><div id="spinner"></div><p id="ovTitle"></p><p id="ovText"></p></div>
+        </div>
+        <div id="viewerBar" class="row">
+          <button id="unmute" class="primary" hidden>Ativar som</button>
+          <button id="full" hidden>Tela cheia</button>
+          <button id="retry" class="primary" hidden>Tentar de novo</button>
+        </div>
+      </div>
+      <aside>
+        <div class="card" id="share" hidden>
+          <h2><label for="link">Link para assistir</label></h2>
+          <input id="link" readonly>
+          <div class="row" style="margin-top:8px"><button id="copy" class="primary">Copiar link</button></div>
+        </div>
+        <div class="card">
+          <h2>Quem está assistindo</h2>
+          <div class="row"><div class="slot">Vaga livre</div><div class="slot">Vaga livre</div></div>
+        </div>
+        <div class="card">
+          <h2>Som</h2>
+          <div id="meter" hidden><div id="level"></div></div>
+          <div id="audioWarn" hidden>
+            <p class="warn">Ainda sem som.</p>
+            <button id="addSound">Adicionar som do computador</button>
+          </div>
+          <div id="soundBox" hidden>
+            <label for="source" class="small">Fonte (as com "Monitor" são o som do computador)</label>
+            <select id="source"></select>
+          </div>
+          <p id="soundMsg" role="status"></p>
+        </div>
+        <div class="card">
+          <h2><label for="quality">Priorizar</label></h2>
+          <select id="quality"><option value="detail">Nitidez (texto, código, slides)</option><option value="motion">Fluidez (vídeo, jogo)</option></select>
+        </div>
+        <button id="stop" class="danger">Encerrar transmissão</button>
+      </aside>
+    </div>
+  </main>
+</div>
+
+<script src="peerjs.min.js"></script>
+<script>
+"use strict";
+const MAX_VIEWERS = 2;
+const $ = id => document.getElementById(id);
+// tone: "" (neutro), "live", "wait", "bad" — muda a cor do indicador no topo.
+const status = (text, tone = "") => { $("status").textContent = text; $("pill").dataset.tone = tone; };
+const show = (id, on = true) => { $(id).hidden = !on; };
+const view = name => { document.body.dataset.view = name; };
+const overlay = (title, detail = "", busy = false) => {
+  show("overlay", !!title);
+  $("ovTitle").textContent = title || "";
+  $("ovText").textContent = detail;
+  show("spinner", busy);
+};
+
+// Medidor: mostra que há som de fato saindo.
+let audioCtx = null, meterFrame = 0;
+function meter(track) {
+  cancelAnimationFrame(meterFrame);
+  $("level").style.width = "0%";
+  show("meter", !!track);
+  if (!track || !window.AudioContext) return;
+  audioCtx ||= new AudioContext();
+  audioCtx.resume();
+  const analyser = audioCtx.createAnalyser();
+  analyser.fftSize = 512;
+  audioCtx.createMediaStreamSource(new MediaStream([track])).connect(analyser);
+  const data = new Uint8Array(analyser.fftSize);
+  const draw = () => {
+    if (track.readyState !== "live") return;
+    analyser.getByteTimeDomainData(data);
+    let peak = 0;
+    for (const v of data) peak = Math.max(peak, Math.abs(v - 128));
+    $("level").style.width = Math.min(100, peak / 128 * 140) + "%";
+    meterFrame = requestAnimationFrame(draw);
+  };
+  draw();
+}
+// PEER_OPTIONS permite trocar o servidor de sinalização (usado nos testes).
+const newPeer = id => new Peer(id, window.PEER_OPTIONS || {});
+
+// Opus estéreo a até 128 kbps (o padrão do WebRTC é voz em mono).
+const hifi = sdp => sdp.replace(/useinbandfec=1(?!;stereo)/g,
+  "useinbandfec=1;stereo=1;sprop-stereo=1;maxaveragebitrate=128000");
+
+const hostId = new URLSearchParams(location.hash.slice(1)).get("v");
+window.addEventListener("hashchange", () => location.reload());
+if (!window.RTCPeerConnection) { view("intro"); show("start", false); status("Este navegador não suporta WebRTC.", "bad"); }
+else if (hostId) watch(hostId);
+else broadcast();
+
+function broadcast() {
+  view("intro");
+  status("Pronto para transmitir");
+  if (!navigator.mediaDevices?.getDisplayMedia) {
+    show("start", false);
+    status("Este aparelho não captura a tela. Abra num computador.", "bad");
+    return;
+  }
+  let peer = null, stream = null;
+  const viewers = new Map(); // id do espectador -> {conn, call}
+
+  const update = () => {
+    status(`Ao vivo · ${viewers.size} de ${MAX_VIEWERS} assistindo`, "live");
+    document.querySelectorAll(".slot").forEach((el, i) => {
+      el.classList.toggle("on", i < viewers.size);
+      el.textContent = i < viewers.size ? "Assistindo" : "Vaga livre";
+    });
+  };
+
+  function drop(id) {
+    const v = viewers.get(id);
+    if (!v) return;
+    viewers.delete(id);
+    v.call?.close();
+    v.conn.close();
+    if (stream) update();
+  }
+
+  function callViewer(id, v) {
+    const old = v.call;
+    const call = v.call = peer.call(id, stream, { sdpTransform: hifi });
+    old?.close();
+    const pc = call.peerConnection;
+    pc.addEventListener("connectionstatechange", () => {
+      if (v.call !== call) return; // chamada substituída
+      if (pc.connectionState === "failed" || pc.connectionState === "closed") drop(id);
+    });
+  }
+
+  // Som por um dispositivo de entrada: no Linux, o "Monitor of …" é o som que sai do computador.
+  const openAudio = deviceId => navigator.mediaDevices.getUserMedia({ audio: {
+    ...(deviceId && { deviceId: { exact: deviceId } }),
+    echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 2,
+  } });
+  const isMonitor = label => /monitor/i.test(label);
+  const soundMsg = text => { $("soundMsg").textContent = text; };
+
+  function useTrack(track) {
+    const current = stream;
+    if (!current) { track.stop(); return; }
+    current.getAudioTracks().forEach(t => { t.stop(); current.removeTrack(t); });
+    track.contentHint = "music";
+    current.addTrack(track);
+    for (const [id, v] of viewers) if (v.call) callViewer(id, v);
+    show("audioWarn", false);
+    meter(track);
+    soundMsg(isMonitor(track.label) ? `Enviando o som de: ${track.label}`
+      : `Atenção: enviando "${track.label}", que parece ser um microfone.`);
+  }
+
+  async function chooseSource(deviceId) {
+    try {
+      const s = await openAudio(deviceId);
+      useTrack(s.getAudioTracks()[0]);
+    } catch (e) {
+      soundMsg(`Não foi possível abrir essa fonte (${e.name}).`);
+    }
+  }
+
+  $("addSound").onclick = async () => {
+    const current = stream;
+    soundMsg("");
+    let first;
+    try { first = (await openAudio()).getAudioTracks()[0]; }
+    catch (e) { soundMsg(`O navegador não liberou o áudio (${e.name}). Clique de novo e permita.`); return; }
+    const inputs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === "audioinput");
+    if (!stream || stream !== current) { first.stop(); return; }
+    const select = $("source");
+    select.replaceChildren(new Option("Escolha…", ""), ...inputs.map(d => new Option(d.label || "Entrada sem nome", d.deviceId)));
+    show("soundBox");
+    // Nunca envia o microfone sozinho: só usa direto o que for "Monitor".
+    if (isMonitor(first.label)) {
+      select.value = first.getSettings().deviceId;
+      useTrack(first);
+      return;
+    }
+    first.stop();
+    const monitor = inputs.find(d => isMonitor(d.label));
+    if (monitor) { select.value = monitor.deviceId; await chooseSource(monitor.deviceId); }
+    else soundMsg('Nenhuma fonte "Monitor" apareceu. Clique de novo e, no pedido de permissão do navegador, escolha a que começa com "Monitor".');
+  };
+  $("source").onchange = e => { if (e.target.value) chooseSource(e.target.value); };
+
+  function onViewer(conn) {
+    const id = conn.peer;
+    if (!stream) { // chegou enquanto a transmissão era encerrada
+      conn.on("open", () => conn.send("ended"));
+      return;
+    }
+    if (viewers.size >= MAX_VIEWERS || viewers.has(id)) {
+      conn.on("open", () => { conn.send("full"); setTimeout(() => conn.close(), 1000); });
+      return;
+    }
+    const v = { conn, call: null };
+    viewers.set(id, v); // reserva a vaga antes de a conexão abrir
+    update();
+    conn.on("open", () => {
+      if (!stream || viewers.get(id) !== v) return;
+      callViewer(id, v);
+    });
+    conn.on("data", msg => { if (msg === "bye") drop(id); });
+    conn.on("close", () => drop(id));
+    conn.on("error", () => drop(id));
+  }
+
+  function stop(message) {
+    for (const v of viewers.values()) if (v.conn.open) v.conn.send("ended");
+    stream?.getTracks().forEach(t => t.stop());
+    stream = null;
+    const old = peer;
+    peer = null;
+    setTimeout(() => old?.destroy(), 500); // dá tempo de o aviso "ended" sair
+    viewers.clear();
+    $("video").srcObject = null;
+    show("share", false); show("audioWarn", false); show("soundBox", false); soundMsg(""); meter(null);
+    $("link").value = "";
+    view("intro");
+    $("start").disabled = false;
+    status(message || "Transmissão encerrada.", message ? "bad" : "");
+  }
+
+  $("start").onclick = async () => {
+    $("start").disabled = true;
+    try {
+      stream = await navigator.mediaDevices.getDisplayMedia({
+        video: true,
+        audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+        systemAudio: "include",
+      });
+    } catch (e) {
+      $("start").disabled = false;
+      status(e.name === "NotAllowedError" ? "Compartilhamento cancelado ou bloqueado." : `Não foi possível capturar a tela: ${e.message}`, "bad");
+      return;
+    }
+    const audio = stream.getAudioTracks()[0];
+    if (audio) audio.contentHint = "music";
+    stream.getVideoTracks()[0].addEventListener("ended", () => stop());
+    stream.getVideoTracks()[0].contentHint = $("quality").value;
+    view("live");
+    overlay("");
+    show("audioWarn", !audio);
+    meter(audio);
+    if (audio) soundMsg("Som incluído na captura.");
+    $("video").muted = true;
+    $("video").srcObject = stream; // prévia local, sempre muda
+    update();
+    status("Criando o link…", "wait");
+
+    // ID longo e aleatório: só entra quem tiver o link.
+    const current = peer = newPeer("tela-" + Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, "0")).join(""));
+    current.on("open", id => {
+      $("link").value = location.href.split("#")[0] + "#v=" + id;
+      show("share");
+      update();
+    });
+    current.on("connection", onViewer);
+    // Perder o servidor de sinalização não derruba quem já assiste; só impede entradas novas.
+    current.on("disconnected", () => setTimeout(() => { if (peer === current && !current.destroyed) current.reconnect(); }, 2000));
+    current.on("error", e => {
+      if (peer !== current) return;
+      if (!$("link").value || current.destroyed) stop(`Falha no servidor de conexão (${e.type}). Tente de novo.`);
+    });
+  };
+
+  $("stop").onclick = () => stop();
+  $("quality").onchange = () => {
+    const video = stream?.getVideoTracks()[0];
+    if (video) video.contentHint = $("quality").value;
+  };
+  $("copy").onclick = async () => {
+    try { await navigator.clipboard.writeText($("link").value); $("copy").textContent = "Copiado"; }
+    catch { $("link").select(); }
+    setTimeout(() => { $("copy").textContent = "Copiar link"; }, 2000);
+  };
+  window.addEventListener("pagehide", () => {
+    for (const v of viewers.values()) if (v.conn.open) v.conn.send("ended");
+  });
+}
+
+function watch(id) {
+  view("watch");
+  const video = $("video");
+  const peer = newPeer();
+  let conn = null, call = null, done = false, timer = null;
+
+  function finish(message, detail, canRetry = true) {
+    if (done) return;
+    done = true;
+    clearTimeout(timer);
+    peer.destroy();
+    video.srcObject = null;
+    show("unmute", false); show("full", false);
+    show("retry", canRetry);
+    overlay(message, detail);
+    status(message, "bad");
+  }
+
+  status("Conectando…", "wait");
+  overlay("Conectando…", "Procurando a transmissão.", true);
+  timer = setTimeout(() => finish("Não deu para conectar", "A rede de um dos dois lados pode estar bloqueando a conexão direta."), 20000);
+
+  peer.on("open", () => {
+    conn = peer.connect(id);
+    conn.on("data", msg => {
+      if (msg === "full") finish("Sala cheia", "Já há 2 pessoas assistindo. Tente de novo quando uma sair.");
+      if (msg === "ended") finish("A transmissão foi encerrada", "Peça um link novo se ela voltar.", false);
+    });
+    // Se nunca abriu, o erro do peer (ou o timeout) explica melhor o motivo.
+    let opened = false;
+    conn.on("open", () => { opened = true; });
+    conn.on("close", () => { if (opened) finish("A conexão caiu", "Perdemos o contato com quem transmite."); });
+  });
+
+  peer.on("call", incoming => {
+    const old = call; // quem transmite liga de novo quando adiciona ou troca o som
+    call = incoming;
+    old?.close();
+    call.answer(undefined, { sdpTransform: hifi });
+    call.on("stream", async remote => {
+      if (done || call !== incoming) return;
+      clearTimeout(timer);
+      video.srcObject = remote;
+      show("full");
+      overlay("");
+      const silent = !remote.getAudioTracks().length;
+      status(silent ? "Assistindo · sem som na transmissão" : "Assistindo ao vivo", "live");
+      video.muted = false;
+      try { await video.play(); }
+      catch { // o navegador bloqueou autoplay com som
+        video.muted = true;
+        await video.play().catch(() => {});
+      }
+      show("unmute", video.muted && remote.getAudioTracks().length > 0);
+    });
+    const pc = incoming.peerConnection;
+    pc.addEventListener("connectionstatechange", () => {
+      if (call === incoming && pc.connectionState === "failed") finish("A conexão falhou", "Tente de novo.");
+    });
+  });
+
+  peer.on("error", e => e.type === "peer-unavailable"
+    ? finish("Não há transmissão neste link", "Peça um link novo.")
+    : finish("Falha de conexão", `Código: ${e.type}.`));
+
+  $("unmute").onclick = () => { video.muted = false; video.play(); show("unmute", false); };
+  $("full").onclick = () => (video.requestFullscreen || video.webkitEnterFullscreen)?.call(video);
+  $("retry").onclick = () => location.reload();
+  window.addEventListener("pagehide", () => { if (conn?.open) conn.send("bye"); });
+}
+</script>
+</body>
+</html>
