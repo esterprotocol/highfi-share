@@ -80,7 +80,7 @@
       <button id="start" class="primary">Compartilhar minha tela</button>
       <ol class="steps">
         <li class="card"><b>1. Escolha a tela</b><p>Tela inteira, janela ou aba, na janela do próprio navegador.</p></li>
-        <li class="card"><b>2. Confira o som</b><p>O medidor mostra se o áudio está saindo antes de alguém reclamar.</p></li>
+        <li class="card"><b>2. Confira o som</b><p id="stepSound">O medidor mostra se o áudio está saindo antes de alguém reclamar.</p></li>
         <li class="card"><b>3. Mande o link</b><p>Só assiste quem tiver o link, enquanto você estiver ao vivo.</p></li>
       </ol>
     </section>
@@ -112,6 +112,7 @@
           <div id="meter" hidden><div id="level"></div></div>
           <div id="audioWarn" hidden>
             <p class="warn">Ainda sem som.</p>
+            <p id="soundHelp" class="small" style="margin:0 0 10px"></p>
             <button id="addSound">Adicionar som do computador</button>
           </div>
           <div id="soundBox" hidden>
@@ -193,6 +194,51 @@ function broadcast() {
   let peer = null, stream = null;
   const viewers = new Map(); // id do espectador -> {conn, call}
 
+  // Só o Firefox no Linux lista o "Monitor" como entrada. Nos demais, o som do
+  // computador vem da própria janela de compartilhamento (Chrome e Edge).
+  const ua = navigator.userAgent;
+  const useMonitor = /Linux/.test(ua) && !/Android|CrOS/.test(ua) && /Firefox\//.test(ua);
+  const chromium = /Chrom(e|ium)\//.test(ua);
+  const HOW = 'Na janela do navegador, escolha "Tela inteira" e ligue a opção de compartilhar o áudio, na parte de baixo. Para o som de um site só, escolha a aba dele e ligue o áudio da aba.';
+  if (chromium) $("stepSound").textContent = HOW;
+  if (!useMonitor) {
+    $("soundHelp").textContent = chromium ? HOW : "Este navegador não captura o som do computador. Abra o site no Chrome ou no Edge.";
+    $("addSound").textContent = "Compartilhar de novo com som";
+    show("addSound", chromium);
+  }
+
+  const capture = () => navigator.mediaDevices.getDisplayMedia({
+    video: chromium ? { displaySurface: "monitor" } : true, // já abre em "Tela inteira"
+    audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+    systemAudio: "include",
+  });
+
+  function useStream(next) {
+    stream = next;
+    const audio = next.getAudioTracks()[0];
+    const video = next.getVideoTracks()[0];
+    if (audio) audio.contentHint = "music";
+    video.addEventListener("ended", () => stop());
+    video.contentHint = $("quality").value;
+    show("audioWarn", !audio);
+    show("soundBox", false);
+    meter(audio);
+    soundMsg(audio ? "Som incluído na captura. Se a barra não mexer com algo tocando, o som está indo para outra saída: confira a saída padrão do sistema." : "");
+    $("video").muted = true;
+    $("video").srcObject = next; // prévia local, sempre muda
+  }
+
+  async function reshare() {
+    const current = stream;
+    let next;
+    try { next = await capture(); }
+    catch { return; } // cancelado: segue a transmissão como estava
+    if (!current || stream !== current) { next.getTracks().forEach(t => t.stop()); return; }
+    current.getTracks().forEach(t => t.stop());
+    useStream(next);
+    for (const [id, v] of viewers) if (v.call) callViewer(id, v);
+  }
+
   const update = () => {
     status(`Ao vivo · ${viewers.size} de ${MAX_VIEWERS} assistindo`, "live");
     document.querySelectorAll(".slot").forEach((el, i) => {
@@ -252,16 +298,18 @@ function broadcast() {
   }
 
   $("addSound").onclick = async () => {
+    if (!useMonitor) return reshare();
     const current = stream;
     soundMsg("");
     let first;
     try { first = (await openAudio()).getAudioTracks()[0]; }
     catch (e) { soundMsg(`O navegador não liberou o áudio (${e.name}). Clique de novo e permita.`); return; }
-    const inputs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === "audioinput");
+    // Microfones ficam fora da lista: não são o som do computador.
+    const inputs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === "audioinput" && isMonitor(d.label));
     if (!stream || stream !== current) { first.stop(); return; }
     const select = $("source");
     select.replaceChildren(new Option("Escolha…", ""), ...inputs.map(d => new Option(d.label || "Entrada sem nome", d.deviceId)));
-    show("soundBox");
+    show("soundBox", inputs.length > 0);
     // Nunca envia o microfone sozinho: só usa direto o que for "Monitor".
     if (isMonitor(first.label)) {
       select.value = first.getSettings().deviceId;
@@ -316,27 +364,15 @@ function broadcast() {
   $("start").onclick = async () => {
     $("start").disabled = true;
     try {
-      stream = await navigator.mediaDevices.getDisplayMedia({
-        video: true,
-        audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
-        systemAudio: "include",
-      });
+      stream = await capture();
     } catch (e) {
       $("start").disabled = false;
       status(e.name === "NotAllowedError" ? "Compartilhamento cancelado ou bloqueado." : `Não foi possível capturar a tela: ${e.message}`, "bad");
       return;
     }
-    const audio = stream.getAudioTracks()[0];
-    if (audio) audio.contentHint = "music";
-    stream.getVideoTracks()[0].addEventListener("ended", () => stop());
-    stream.getVideoTracks()[0].contentHint = $("quality").value;
     view("live");
     overlay("");
-    show("audioWarn", !audio);
-    meter(audio);
-    if (audio) soundMsg("Som incluído na captura.");
-    $("video").muted = true;
-    $("video").srcObject = stream; // prévia local, sempre muda
+    useStream(stream);
     update();
     status("Criando o link…", "wait");
 
